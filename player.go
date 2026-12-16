@@ -1,5 +1,5 @@
-// Package motion plays trusted, generated Layered programs. Experimental.
-package motion
+// Package movo plays trusted, generated Layered programs. Experimental.
+package movo
 
 import (
 	"fmt"
@@ -7,24 +7,23 @@ import (
 )
 
 var once sync.Once
-var lock sync.Mutex
 
 // Player holds the pose of one icon. Times are monotonic milliseconds.
 // Render a frame before sending any events that share its timestamp.
 type Player struct{ p *icon }
 
-// New initializes the embedded catalog on first use.
+// New loads the program group containing name on demand.
 func New(name string) (*Player, error) {
 	once.Do(initVM)
-	if _, ok := assets.Meta[name]; !ok {
+	if _, ok := index[name]; !ok {
 		return nil, fmt.Errorf("unknown icon %q", name)
 	}
 	return &Player{create(name)}, nil
 }
 
 func (p *Player) step(ms float64, k int) string {
-	lock.Lock()
-	defer lock.Unlock()
+	p.p.g.mu.Lock()
+	defer p.p.g.mu.Unlock()
 	p.p.step(ms, k)
 	return p.p.svg
 }

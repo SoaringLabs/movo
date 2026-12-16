@@ -1,19 +1,20 @@
-package motion
+package movo
 
 import (
 	"compress/gzip"
 	"encoding/json"
 	"io"
 	"os"
+	"sort"
 	"testing"
 )
 
 func TestCatalog(t *testing.T) {
 	once.Do(initVM)
-	if len(assets.Meta) == 0 {
+	if len(index) == 0 {
 		t.Fatal("empty catalog")
 	}
-	for _, name := range assets.Names {
+	for _, name := range namesByGroup() {
 		t.Run(name, func(t *testing.T) {
 			p := create(name)
 			p.step(0, 1)
@@ -98,4 +99,13 @@ func TestPublic(t *testing.T) {
 	}
 	p.Hover(128, false)
 	p.Frame(600)
+}
+
+func namesByGroup() []string {
+	var names []string
+	for n := range index {
+		names = append(names, n)
+	}
+	sort.Slice(names, func(i, j int) bool { return index[names[i]][0] < index[names[j]][0] })
+	return names
 }

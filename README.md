@@ -1,26 +1,51 @@
-# Layered Motion Lab
+# Movo
 
-Experimental pure Go interpreter for trusted, generated Kubai Layered animation programs. Run with Go 1.27.3. No runtime JS engine, cgo or third-party Go dependency. The module path is local and provisional.
+A pure-Go runtime for animated vector icons. Movo currently plays Kubai Icons Layered animations and returns SVG frames. It has no runtime JavaScript engine, cgo requirement or third-party Go dependencies.
+
+**Experimental.** The catalog currently targets default size and colors. The host application supplies input events, timing and rendering.
+
+```go
+import "github.com/SoaringLabs/movo"
+```
+
+```go
+p, err := movo.New("camera")
+if err != nil {
+    return err
+}
+p.Hover(0, true)
+svg := p.Frame(150) // SVG string, 150 milliseconds after hover began
+```
+
+Use a monotonic millisecond clock for Frame, Hover and Active. Deliver a frame before events sharing its timestamp. An interruption starts at the last displayed pose. Keep event ordering consistent within a player.
+
+## Run locally
 
 ```sh
 CGO_ENABLED=0 go test ./...
 go run ./cmd/demo camera > camera.svg
+go test -race ./...
+MOVO_FULL=1 CGO_ENABLED=0 go test -run TestFull -v -count=1 .
 ```
 
-New(name) creates a player. Frame(ms) returns an SVG. Call Hover(ms, on) and Active(ms, on) for input using the same monotonic millisecond clock. Deliver a frame before events with the same timestamp. Changes start at the last displayed pose. The player does not schedule or rasterize frames.
+The full check compares 819,180 frame hashes across 3,160 icons at 30 and 47 Hz. See [validation and measurements](docs/phase-one.md).
 
-## Generation
+## Regenerate the embedded catalog
 
-The embedded snapshot is from kubai087/kubai-icons at 6a458629ecbef30958a041164f261dd5b009ceef. See LICENSE-ICONS. Use a trusted local upstream checkout with its dependencies installed. No upstream tooling is bundled.
+The committed catalog uses [Kubai Icons](https://github.com/kubai087/kubai-icons) at 6a458629ecbef30958a041164f261dd5b009ceef. See [icon license](LICENSE-ICONS). For generation only, install Node.js and prepare a trusted upstream checkout with its dependencies.
 
 ```sh
 npm ci
 node generate.mjs /path/to/kubai-icons
-CGO_ENABLED=0 go test ./...
 ```
 
-The generator reads the registry, strips static svg functions, bundles definitions, lowers the supported syntax to instructions, and computes templates, event targets, badge and mask metadata. An optional third CLI argument after the upstream path selects the first N entries in names for benchmark generation. Generation replaces ir.gz. Unknown syntax, operators and method names stop the build. Semantic changes still require independent replay. fixtures.gz contains 3,118 reference frames for 30 icons. TestCatalog exercises all generated names. To replay a single independent newline JSON gzip shard, run REPLAY=/path/to/web0.gz go test -run TestReplay -v -count=1. The separate full lab also compares pixels.
+In a separate checkout, pass a file of comma- or whitespace-separated icon names to build a smaller catalog. The included names file selects 30 examples.
 
-## Scope
+```sh
+node generate.mjs /path/to/kubai-icons names
+go run ./cmd/demo camera > camera.svg
+```
 
-The shared evaluator serializes stepping across players. It models the operations used by the tested catalog, including specific numeric rounding and regex behavior. It cannot safely execute arbitrary scripts. Only use trusted generated data. This prototype loads the entire selected catalog at first use and assumes default color and size. It has no UI lifecycle, frame scheduler or production cache. Input timestamps, reduced motion, themes, repeated identical events, and real device behavior need further coverage. See REPORT.md for measured limits.
+This replaces catalog.bin. Restore the full catalog before running the reference suite. Dynamic string lookups prevent automatic linker pruning. The default import includes all compressed groups and decodes them on demand.
+
+The generator executes upstream code and compiles a restricted set of operations. Use trusted sources only. New syntax or helper semantics can require runtime updates. Validate against independent Web captures before updating the snapshot.

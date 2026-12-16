@@ -1,16 +1,18 @@
-package motion
+package movo
 
 import (
 	"bytes"
 	"compress/gzip"
 	_ "embed"
+	"encoding/binary"
 	"encoding/json"
 	"io"
 	"regexp"
 	"strings"
+	"sync"
 )
 
-//go:embed ir.gz
+//go:embed catalog.bin
 var bundle []byte
 
 type meta struct {
@@ -21,27 +23,70 @@ type meta struct {
 	Targets     A
 }
 
-var assets struct {
-	Names []string
-	Root  *N
-	Meta  map[string]*meta
-	Data  map[string]string
+type group struct {
+	mu     sync.Mutex
+	Meta   map[string]*meta
+	Data   map[string]string
+	global M
+	defs   A
 }
-var defs A
-var global = M{}
-var ease any
+type location [2]int
+
+var index map[string]location
+var programs []byte
 
 func initVM() {
-	r, e := gzip.NewReader(bytes.NewReader(bundle))
+	end := 4 + int(binary.LittleEndian.Uint32(bundle))
+	check(json.Unmarshal(bundle[4:end], &index))
+	programs = bundle[end:]
+}
+
+type entry struct {
+	loc location
+	g   *group
+}
+
+var cache struct {
+	sync.Mutex
+	recent []entry
+}
+
+// Keep four recently used programs. Live players retain their own group.
+func load(loc location) *group {
+	cache.Lock()
+	defer cache.Unlock()
+	for i, e := range cache.recent {
+		if e.loc == loc {
+			copy(cache.recent[1:i+1], cache.recent[:i])
+			cache.recent[0] = e
+			return e.g
+		}
+	}
+	g := decode(programs[loc[0] : loc[0]+loc[1]])
+	if len(cache.recent) < 4 {
+		cache.recent = append(cache.recent, entry{})
+	}
+	copy(cache.recent[1:], cache.recent)
+	cache.recent[0] = entry{loc, g}
+	return g
+}
+func decode(data []byte) *group {
+	r, e := gzip.NewReader(bytes.NewReader(data))
 	check(e)
 	b, e := io.ReadAll(r)
 	check(e)
+	check(r.Close())
+	var assets struct {
+		Root *N
+		Meta map[string]*meta
+		Data map[string]string
+	}
 	check(json.Unmarshal(b, &assets))
+	global := M{}
 	s := sub(nil)
 	s.m = M{"Object": M{}, "globalThis": global, "Math": M{"PI": 3.141592653589793, "SQRT1_2": 0.7071067811865476}, "Symbol": M{}, "Array": M{}}
 	s.ev(assets.Root)
-	defs = *global["defs"].(*A)
-	ease = s.m["EASE"]
+	return &group{Meta: assets.Meta, Data: assets.Data, global: global, defs: *global["defs"].(*A)}
 }
 
 type element struct {
@@ -81,6 +126,7 @@ func (e *element) set(k, v string) {
 }
 
 type icon struct {
+	g               *group
 	m               *meta
 	els             []*element
 	named           M
@@ -96,9 +142,10 @@ var tag = regexp.MustCompile("<[a-zA-Z][^>]*>")
 var attr = regexp.MustCompile(` ([\w:-]+)="([^"]*)"`)
 
 func create(n string) *icon {
+	assets := load(index[n])
 	m := assets.Meta[n]
 	s := assets.Data[n]
-	p := &icon{m: m, named: M{}, svg: s, cur: interp(nil, m.Targets[0], 0)}
+	p := &icon{g: assets, m: m, named: M{}, svg: s, cur: interp(nil, m.Targets[0], 0)}
 	j := 0
 	for _, x := range tag.FindAllStringIndex(s, -1) {
 		raw := s[x[0]:x[1]]
@@ -147,8 +194,14 @@ func (p *icon) step(t float64, k int) {
 	if k != 0 {
 		switch k {
 		case 1:
+			if p.on {
+				return
+			}
 			p.on = true
 		case 2:
+			if !p.on {
+				return
+			}
 			p.on = false
 		case 3:
 			p.state = 2
@@ -170,10 +223,10 @@ func (p *icon) step(t float64, k int) {
 	}
 	u := min(1., (t-p.start)/460)
 	p.anim = u < 1
-	e := num(run(ease, u))
+	e := num(run(p.g.global["ease"], u))
 	p.cur = interp(p.from, p.to, e)
-	global["kubai-icons.phase"] = M{"out": !p.on, "e": e}
-	draw := func(i int, a any) { run(get(defs[i], "draw"), a, p.named, M{}) }
+	p.g.global["kubai-icons.phase"] = M{"out": !p.on, "e": e}
+	draw := func(i int, a any) { run(get(p.g.defs[i], "draw"), a, p.named, M{}) }
 	draw(p.m.Base, p.cur)
 	if p.m.Badge >= 0 {
 		kb := get(p.cur, "kb")

@@ -1,3 +1,3 @@
-module example.org/layered-motion-lab
+module github.com/SoaringLabs/movo
 
 go 1.27.3
