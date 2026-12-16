@@ -21,3 +21,21 @@ Splitting duplicates some helpers. The full catalog grew from 1,107,055 to 1,427
 The checked-in fixtures.gz is a quick Web replay. TestFull reads testdata files packed by pack-reference.py from independent Web captures (experiments/web0.gz through web5.gz and B/h0.gz through h5.gz). Each scenario stores the reference timestamp, two-decimal motion-attribute hash and subsequent input event. The 47 Hz timeline also changes interruption and reentry timing. Repacking requires the original lab captures. Never regenerate expectations from the Go runtime.
 
 CI checks the Go runtime, concurrent calls, cache eviction, replay and selected cross-compilation targets. It does not rerun pixel comparisons, regenerate the catalog or execute native windows. [Prototype measurements](prototype/REPORT.md) cover the preceding implementation.
+
+## Link-time pruning
+
+The generated named constructors reference immutable compressed constants. The only complete constructor registry lives in a test file. Each static player uses its own SVG state, with a cache of up to 32 recently decoded icon definitions. Live players can retain evicted definitions. The four-group cache described above still applies to New.
+
+Reproduce with `python3 scripts/check-link.py`. The check builds seven consumers with cgo disabled, checks for the full dynamic catalog and compares all retained compressed templates and drawing programs against the expected set. It also executes each binary. A shared program counts once. Sizes below include the entire example executable on macOS arm64 with Go 1.27.3 and stripped symbols.
+
+| Consumer | Static resources | Full dynamic catalog | Bytes |
+| --- | ---: | --- | ---: |
+| Camera | 2 | No | 2,918,290 |
+| Camera and Folder | 4 | No | 2,934,802 |
+| CameraPlus | 3 | No | 2,918,290 |
+| Camera and CameraPlus | 4 | No | 2,918,290 |
+| WifiOff | 3 | No | 2,918,290 |
+| 30 names | 61 | No | 3,033,874 |
+| New("camera") | 0 | Yes | 4,354,866 |
+
+The generated Go source adds about 8 MiB to the checkout. Different static programs can include the same geometry helpers, so the grouped dynamic catalog can be more compact for large selections. Linker pruning reduces shipped assets, not module download size.

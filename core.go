@@ -83,10 +83,14 @@ func decode(data []byte) *group {
 	}
 	check(json.Unmarshal(b, &assets))
 	global := M{}
+	evaluate(assets.Root, global)
+	return &group{Meta: assets.Meta, Data: assets.Data, global: global, defs: *global["defs"].(*A)}
+}
+func evaluate(root *N, global M) {
 	s := sub(nil)
 	s.m = M{"Object": M{}, "globalThis": global, "Math": M{"PI": 3.141592653589793, "SQRT1_2": 0.7071067811865476}, "Symbol": M{}, "Array": M{}}
-	s.ev(assets.Root)
-	return &group{Meta: assets.Meta, Data: assets.Data, global: global, defs: *global["defs"].(*A)}
+	s.ev(root)
+
 }
 
 type element struct {
@@ -143,8 +147,9 @@ var attr = regexp.MustCompile(` ([\w:-]+)="([^"]*)"`)
 
 func create(n string) *icon {
 	assets := load(index[n])
-	m := assets.Meta[n]
-	s := assets.Data[n]
+	return newIcon(assets.Meta[n], assets.Data[n], assets)
+}
+func newIcon(m *meta, s string, assets *group) *icon {
 	p := &icon{g: assets, m: m, named: M{}, svg: s, cur: interp(nil, m.Targets[0], 0)}
 	j := 0
 	for _, x := range tag.FindAllStringIndex(s, -1) {

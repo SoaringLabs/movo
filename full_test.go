@@ -16,60 +16,72 @@ func TestFull(t *testing.T) {
 	}
 	once.Do(initVM)
 	for hz, want := range map[string]int{"30": 322610, "47": 496570} {
-		t.Run(hz, func(t *testing.T) {
-			f, err := os.Open("testdata/" + hz + ".json.gz")
-			check(err)
-			defer f.Close()
-			r, err := gzip.NewReader(f)
-			check(err)
-			defer r.Close()
-			d := json.NewDecoder(r)
-			_, err = d.Token()
-			check(err)
-			count := 0
-			seen := map[string]map[string]bool{}
-			for d.More() {
-				var row []any
-				check(d.Decode(&row))
-				name, scenario := row[0].(string), row[1].(string)
-				if seen[name] == nil {
-					seen[name] = map[string]bool{}
-				}
-				if seen[name][scenario] {
-					t.Fatal("duplicate", name, scenario)
-				}
-				seen[name][scenario] = true
-				p, e := New(name)
-				check(e)
-				for i, raw := range row[2].([]any) {
-					a := raw.([]any)
-					ms := a[0].(float64)
-					if got := hash(p.Frame(ms)); got != a[1] {
-						t.Fatalf("%s %s frame %d got %s want %s", name, scenario, i, got, a[1])
+		for _, mode := range []string{"static", "dynamic"} {
+			t.Run(mode+"/"+hz, func(t *testing.T) {
+				t.Parallel()
+				f, err := os.Open("testdata/" + hz + ".json.gz")
+				check(err)
+				defer f.Close()
+				r, err := gzip.NewReader(f)
+				check(err)
+				defer r.Close()
+				d := json.NewDecoder(r)
+				_, err = d.Token()
+				check(err)
+				count := 0
+				seen := map[string]map[string]bool{}
+				for d.More() {
+					var row []any
+					check(d.Decode(&row))
+					name, scenario := row[0].(string), row[1].(string)
+					if seen[name] == nil {
+						seen[name] = map[string]bool{}
 					}
-					switch a[2].(float64) {
-					case 0:
-					case 1:
-						p.Hover(ms, true)
-					case 2:
-						p.Hover(ms, false)
-					case 3:
-						p.Active(ms, true)
-					case 4:
-						p.Active(ms, false)
-					default:
-						t.Fatal("invalid event")
+					if seen[name][scenario] {
+						t.Fatal("duplicate", name, scenario)
 					}
-					count++
+					seen[name][scenario] = true
+					var p *Player
+					if mode == "static" {
+						if constructors[name] == nil {
+							t.Fatal(name)
+						}
+						p = constructors[name]()
+					} else {
+						var e error
+						p, e = New(name)
+						check(e)
+					}
+					for i, raw := range row[2].([]any) {
+						a := raw.([]any)
+						ms := a[0].(float64)
+						if got := hash(p.Frame(ms)); got != a[1] {
+							t.Fatalf("%s %s frame %d got %s want %s", name, scenario, i, got, a[1])
+						}
+						switch a[2].(float64) {
+						case 0:
+						case 1:
+							p.Hover(ms, true)
+						case 2:
+							p.Hover(ms, false)
+						case 3:
+							p.Active(ms, true)
+						case 4:
+							p.Active(ms, false)
+						default:
+							t.Fatal("invalid event")
+						}
+						count++
+					}
 				}
-			}
-			_, err = d.Token()
-			check(err)
-			if count != want || len(seen) != len(index) {
-				t.Fatalf("incomplete replay: %d frames, %d names", count, len(seen))
-			}
-			t.Log(count, "frames", len(seen), "icons")
-		})
+				_, err = d.Token()
+				check(err)
+				if count != want || len(seen) != len(index) {
+					t.Fatalf("incomplete replay: %d frames, %d names", count, len(seen))
+				}
+				t.Log(count, "frames", len(seen), "icons")
+			})
+		}
 	}
 }
 
@@ -119,4 +131,37 @@ func TestEvictionKeepsLivePlayer(t *testing.T) {
 	if p.Frame(230) != q.Frame(230) {
 		t.Fatal("pose changed after eviction")
 	}
+}
+
+func TestStaticPlayers(t *testing.T) {
+	once.Do(initVM)
+	if len(constructors) != len(index) {
+		t.Fatal("constructor count does not match catalog")
+	}
+	for _, name := range []string{"camera", "camera-plus", "wifi-off", "folder", "bell"} {
+		makePlayer := constructors[name]
+		if makePlayer == nil {
+			t.Fatal("missing constructor", name)
+		}
+		first, second := makePlayer(), makePlayer()
+		still := second.Frame(0)
+		first.Hover(0, true)
+		if first.Frame(150) == still || second.Frame(150) != still {
+			t.Fatalf("%s: invalid or shared pose", name)
+		}
+	}
+}
+
+func TestStaticConcurrent(t *testing.T) {
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Go(func() {
+			p := CameraPlus()
+			p.Hover(0, true)
+			for i := 0; i < 20; i++ {
+				p.Frame(float64(i) * 10)
+			}
+		})
+	}
+	wg.Wait()
 }
