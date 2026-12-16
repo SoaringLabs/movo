@@ -1,0 +1,12 @@
+engine-core 4077570
+engine-small 2987778
+s-base 3894802
+s-goja 11918082
+small/ir.gz 22845
+ir.gz 1107055
+windows/amd64 OK
+linux/amd64 OK
+windows/arm64 OK
+linux/arm64 OK
+darwin/amd64 OK
+js/wasm OK
