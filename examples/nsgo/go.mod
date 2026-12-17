@@ -3,7 +3,7 @@ module github.com/SoaringLabs/movo/examples/nsgo
 go 1.27.5
 
 require (
-	github.com/SoaringLabs/movo v0.1.1-0.20261217064906-e152703fb0ce
+	github.com/SoaringLabs/movo v0.2.0
 	github.com/nsgo-dev/nsgo v0.6.0
 )
 

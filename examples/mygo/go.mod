@@ -3,7 +3,7 @@ module github.com/SoaringLabs/movo/examples/mygo
 go 1.27.3
 
 require (
-	github.com/SoaringLabs/movo v0.1.1-0.20261217064906-e152703fb0ce
+	github.com/SoaringLabs/movo v0.2.0
 	github.com/egoist/mygo v0.11.1
 )
 
