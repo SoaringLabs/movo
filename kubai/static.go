@@ -11,9 +11,9 @@ import (
 
 // The generated constructor holds the only references to its template and
 // programs. Never register these in an init function or a production map.
-func staticPlayer(name, base, badge, template string) *Player {
+func (theme Theme) staticPlayer(name, base, badge, template string) *Player {
 	g := staticGroup(name, base, badge, template)
-	return movo.NewPlayer(newIcon(g.Meta[name], g.Data[name], g), 460)
+	return movo.NewPlayer(newIcon(g.Meta[name], theme.paint(name, g), g), 460)
 }
 
 var staticCache struct {

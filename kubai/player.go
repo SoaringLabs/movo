@@ -13,10 +13,13 @@ var once sync.Once
 type Player = movo.Player
 
 // New loads the program group containing name on demand.
-func New(name string) (*Player, error) {
+func New(name string) (*Player, error) { return Theme{}.New(name) }
+
+// New looks up a themed icon by name.
+func (theme Theme) New(name string) (*Player, error) {
 	once.Do(initVM)
 	if _, ok := index[name]; !ok {
 		return nil, fmt.Errorf("unknown icon %q", name)
 	}
-	return movo.NewPlayer(create(name), 460), nil
+	return movo.NewPlayer(theme.create(name), 460), nil
 }

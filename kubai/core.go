@@ -16,6 +16,7 @@ import (
 var bundle []byte
 
 type meta struct {
+	Tone        string
 	Base, Badge int
 	Off         bool
 	Names       map[string]int
@@ -36,7 +37,7 @@ var index map[string]location
 var programs []byte
 
 func initVM() {
-	if len(bundle) < 8 || string(bundle[:4]) != "MOV1" {
+	if len(bundle) < 8 || string(bundle[:4]) != "MOV2" {
 		panic("kubai: unsupported catalog version")
 	}
 	end := 8 + int(binary.LittleEndian.Uint32(bundle[4:]))
@@ -148,9 +149,9 @@ type icon struct {
 var tag = regexp.MustCompile("<[a-zA-Z][^>]*>")
 var attr = regexp.MustCompile(` ([\w:-]+)="([^"]*)"`)
 
-func create(n string) *icon {
+func (theme Theme) create(n string) *icon {
 	assets := load(index[n])
-	return newIcon(assets.Meta[n], assets.Data[n], assets)
+	return newIcon(assets.Meta[n], theme.paint(n, assets), assets)
 }
 func newIcon(m *meta, s string, assets *group) *icon {
 	p := &icon{g: assets, m: m, named: M{}, svg: s, initial: s, cur: interp(nil, m.Targets[0], 0)}
