@@ -134,3 +134,27 @@ func TestIndependentPoses(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+// Measure host-driven sampling separately from SVG assembly and rendering.
+func BenchmarkSampleEased(b *testing.B) {
+	for _, tc := range []struct {
+		name    string
+		newPose func() *motion.Pose
+	}{
+		{"Search", data.Search},
+		{"BellPlus", data.BellPlus},
+		{"Shuffle", data.Shuffle},
+	} {
+		b.Run(tc.name, func(b *testing.B) {
+			p := tc.newPose()
+			b.ReportAllocs()
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				if i%20 == 0 {
+					p.Begin(i%40 == 0, false)
+				}
+				p.SampleEased(float64(i%20) / 20)
+			}
+		})
+	}
+}

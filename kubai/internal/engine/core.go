@@ -135,7 +135,7 @@ func interp(a, b any, t float64) any {
 			return u + float64((v-u)*t)
 		}
 	case M:
-		r := M{}
+		r := make(M, len(v))
 		o, _ := a.(M)
 		for k, x := range v {
 			r[k] = interp(o[k], x, t)
