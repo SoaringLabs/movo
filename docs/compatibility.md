@@ -2,7 +2,7 @@
 
 ## Released baseline
 
-| Surface | v0.2.1 coverage |
+| Surface | v0.2.2 coverage |
 | --- | --- |
 | Go | 1.27.3 minimum, pure Go runtime |
 | Kubai | [v0.28.0 snapshot](https://github.com/kubai087/kubai-icons/tree/e44579b67353ef8d2983b6e9e39457b53d5f9977), 3,166 Layered icons, default colors and custom themes |

@@ -1,3 +1,15 @@
+# v0.2.2
+
+Runtime performance improvements for the SVG player and host-driven motion API. Existing callers need no code changes.
+
+- Reduce temporary allocations during variable binding, argument evaluation and interpolation.
+- Preserve closure behavior and the current pose when reversing an animation.
+- Add benchmarks for host-driven sampling. On an Apple M2 Max with Go 1.27.3, Search, BellPlus and Shuffle took 32–37% less time per sample and allocated 33–37% fewer bytes than v0.2.1. These measurements exclude SVG parsing and drawing. See the [performance report](docs/performance.md) for end-to-end results.
+
+```sh
+go get github.com/SoaringLabs/movo/kubai@v0.2.2
+```
+
 # v0.2.1
 
 Native Motion Integration lets toolkits drive Layered animations while keeping their own rendering pipeline.
