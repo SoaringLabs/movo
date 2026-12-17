@@ -2,7 +2,7 @@
 import gzip,json,sys,pathlib,struct
 root=pathlib.Path(sys.argv[1])
 with open("catalog.bin","rb") as f:
-    assert f.read(4)==b"MOV1"
+    assert f.read(4)==b"MOV2"
     index=json.loads(f.read(struct.unpack("<I",f.read(4))[0]))
 for hz,prefix,total in [(30,"experiments/web",323222),(47,"B/h",497512)]:
     groups={}

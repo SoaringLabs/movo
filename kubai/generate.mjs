@@ -12,6 +12,12 @@ import { gzipSync } from "node:zlib";
 const { parse: xml, renderInner } = await upstream(
   "packages/core/src/render.js",
 );
+const { portableShadow } = await upstream("packages/core/src/color.js");
+const shadow = portableShadow("#FF0000", 0.21).replace(
+  'values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0.21 0"',
+  'values="0 0 0 0 {sr} 0 0 0 0 {sg} 0 0 0 0 {sb} 0 0 0 0.21 0"',
+);
+if (!shadow.includes("{sr}")) throw Error("Unsupported shadow format");
 const { fillTemplate } = await upstream("packages/core/src/template.js");
 
 const catalog = await loadIcons({ strict: true });
@@ -55,7 +61,7 @@ const header = Buffer.from(JSON.stringify(index));
 const length = Buffer.alloc(4);
 length.writeUInt32LE(header.length);
 await constructors();
-fs.writeFileSync("catalog.bin", Buffer.concat([Buffer.from("MOV1"), length, header, ...parts]));
+fs.writeFileSync("catalog.bin", Buffer.concat([Buffer.from("MOV2"), length, header, ...parts]));
 console.log(chosen.length, "icons in", parts.length, "groups");
 async function compile(bases, icons, badges) {
   let files = [...bases, ...badges.values(), { file: "badges/_slash.js" }];
@@ -235,26 +241,14 @@ async function program(files) {
   return tr(a);
 }
 function templates(icons, bases, files) {
-  let data = Object.fromEntries(
-    icons.map((ic) => [
-      ic.name,
-      fillTemplate(
-        {
-          name: ic.name,
-          markup: renderInner(ic, {
-            k: "__K__",
-            paint: "template",
-            names: true,
-          }),
-        },
-        { size: 36 },
-      ),
-    ]),
-  );
-  let meta = {};
-  for (let ic of icons) {
-    let svg = data[ic.name],
-      list = [];
+  const data = {}, meta = {};
+  for (const ic of icons) {
+    const markup = renderInner(ic, { k: "__K__", paint: "template", names: true });
+    // Bind element indices against the expanded SVG, including shadow nodes.
+    const svg = fillTemplate({ name: ic.name, markup }, { size: 36 });
+    data[ic.name] = svg.slice(0, svg.indexOf(">") + 1)
+      + markup.replaceAll("{s}", shadow) + "</svg>";
+    let list = [];
     function els(el) {
       return el.children
         .filter((x) => typeof x != "string")
@@ -282,6 +276,7 @@ function templates(icons, bases, files) {
       }
     }
     meta[ic.name] = {
+      tone: ic.tone,
       base: bases.findIndex((x) => x.name === (ic.base || ic.name)),
       badge: ic.badge
         ? files.findIndex(
@@ -348,7 +343,7 @@ async function constructors() {
     if (m.badge >= 0) m.badge = 1;
     const payload = enc({ meta: m, svg: data[ic.name] });
     code.push(
-      `\n// ${id} creates a player for ${ic.name}.\nfunc ${id}() *Player { return staticPlayer("${ic.name}", ${base}, ${badge}, "${payload}") }\n`,
+      `\n// ${id} creates a player for ${ic.name}.\nfunc ${id}() *Player { return Theme{}.${id}() }\nfunc (theme Theme) ${id}() *Player { return theme.staticPlayer("${ic.name}", ${base}, ${badge}, "${payload}") }\n`,
     );
     test.push(`"${ic.name}":${id},\n`);
   }
