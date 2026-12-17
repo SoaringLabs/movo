@@ -2,6 +2,8 @@
 
 Movo is a pure Go animation player for vector icons. The first adapter plays all 3,166 Layered icons in [Kubai Icons v0.28.0](https://github.com/kubai087/kubai-icons/tree/e44579b67353ef8d2983b6e9e39457b53d5f9977). Applications supply events and a clock, then render the returned SVG. No JavaScript engine, cgo, Node.js or external Go module is required at runtime.
 
+[Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md) · [Architecture](docs/architecture.md) · [Compatibility](docs/compatibility.md) · [Validation](docs/validation.md) · [Performance](docs/performance.md)
+
 ## Quick start
 
 With access to this repository and Go 1.27.3 or newer, configure private module access for github.com/SoaringLabs and run `go get github.com/SoaringLabs/movo/kubai@v0.1.0`.
