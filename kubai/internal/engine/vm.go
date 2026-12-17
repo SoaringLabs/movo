@@ -35,9 +35,16 @@ type N struct {
 	V    any
 	C    []*N
 }
+
+// Most calls bind only a handful of parameters. Keep them on the scope
+// so closures retain the same bindings without allocating a map per call.
+// Larger scopes and the global environment use the map exclusively.
 type scope struct {
-	m  M
-	up *scope
+	names  [3]string
+	values [3]any
+	count  int
+	m      M
+	up     *scope
 }
 type fun struct {
 	n *N
@@ -48,7 +55,7 @@ type flow struct {
 	v any
 }
 
-func sub(s *scope) *scope { return &scope{M{}, s} }
+func sub(s *scope) *scope { return &scope{up: s} }
 func num(a any) float64 {
 	switch v := a.(type) {
 	case float64:
@@ -136,14 +143,47 @@ func bin(op string, a, b any) any {
 	}
 	panic(op)
 }
-func (s *scope) owner(k string) *scope {
+func (s *scope) lookup(k string) (*scope, any) {
 	for ; s != nil; s = s.up {
-		if _, ok := s.m[k]; ok {
-			return s
+		if s.m != nil {
+			if v, ok := s.m[k]; ok {
+				return s, v
+			}
+			continue
+		}
+		for i := 0; i < s.count; i++ {
+			if s.names[i] == k {
+				return s, s.values[i]
+			}
 		}
 	}
 	panic("missing " + k)
 }
+
+func (s *scope) set(k string, v any) {
+	if s.m == nil {
+		for i := 0; i < s.count; i++ {
+			if s.names[i] == k {
+				s.values[i] = v
+				return
+			}
+		}
+		if s.count < len(s.names) {
+			s.names[s.count], s.values[s.count] = k, v
+			s.count++
+			return
+		}
+		s.m = make(M, s.count+1)
+		for i := 0; i < s.count; i++ {
+			s.m[s.names[i]] = s.values[i]
+		}
+		clear(s.names[:])
+		clear(s.values[:])
+		s.count = 0
+	}
+	s.m[k] = v
+}
+
 func (s *scope) bind(n *N, a any, decl bool) {
 	if n == nil {
 		return
@@ -151,9 +191,9 @@ func (s *scope) bind(n *N, a any, decl bool) {
 	switch n.T {
 	case "Identifier":
 		if !decl {
-			s = s.owner(n.N)
+			s, _ = s.lookup(n.N)
 		}
-		s.m[n.N] = a
+		s.set(n.N, a)
 	case "AssignmentPattern":
 		if a == nil {
 			a = s.ev(n.C[1])
@@ -221,7 +261,7 @@ func run(f any, args ...any) any {
 	return v
 }
 func (s *scope) args(ns []*N) A {
-	a := A{}
+	a := make(A, 0, len(ns))
 	for _, n := range ns {
 		if n.T == "SpreadElement" {
 			a = append(a, *s.ev(n.C[0]).(*A)...)
@@ -241,14 +281,15 @@ func (s *scope) ev(n *N) any {
 	case "Literal":
 		return n.V
 	case "Identifier":
-		return s.owner(k).m[k]
+		_, value := s.lookup(k)
+		return value
 	case "Program", "BlockStatement", "VariableDeclaration":
 		if n.T == "BlockStatement" {
 			s = sub(s)
 		}
 		for _, x := range c {
 			if x.T == "FunctionDeclaration" {
-				s.m[x.N] = fun{x, s}
+				s.set(x.N, fun{x, s})
 			}
 		}
 		for _, x := range c {
