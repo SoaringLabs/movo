@@ -9,7 +9,7 @@ Movo is a pure Go animation player for vector icons. The first adapter plays all
 With Go 1.27.3 or newer, run this in your Go module.
 
 ```sh
-go get github.com/SoaringLabs/movo/kubai@v0.2.1
+go get github.com/SoaringLabs/movo/kubai@v0.2.2
 ```
 
 ```go

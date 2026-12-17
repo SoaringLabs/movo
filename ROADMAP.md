@@ -2,7 +2,7 @@
 
 Movo aims to make high-fidelity vector animation practical in Go applications. Kubai Layered is the first supported icon family. Keep the runtime pure Go, preserve link-time pruning and verify behavior against independent source output.
 
-**Current release** · [v0.2.1](CHANGELOG.md) plays 3,166 Layered icons from Kubai Icons v0.28.0. Named constructors and dynamic lookup both run with cgo disabled. This release adds standalone program generation and host-driven motion for native toolkits.
+**Current release** · [v0.2.2](CHANGELOG.md) plays 3,166 Layered icons from Kubai Icons v0.28.0. Named constructors and dynamic lookup both run with cgo disabled. This patch reduces sampling time and allocations while preserving the SVG and host-driven motion APIs.
 
 **Planning** · [Milestones](https://github.com/SoaringLabs/movo/milestones) group the work by release. Track progress and acceptance evidence in the linked issues. The [changelog](CHANGELOG.md) records shipped changes. Later milestones are proposals without release dates.
 
@@ -29,9 +29,14 @@ A Go developer should be able to install a tagged module, choose a palette and i
 - Share the interpreter with the [host-driven pose API](docs/native-motion.md). Support named attributes, custom timing, easing, interruption and immediate settling.
 - Replay the generated programs against both Web timelines. Verify the original SVG APIs, palette digests and resource budgets before release.
 
+## v0.2.2 · Runtime performance improvements
+
+- Reduce temporary allocations in the shared interpreter and preserve captured variables and interrupted poses.
+- [Measure sampling, SVG generation and native rendering separately](docs/performance.md). Check both APIs against the full Web timelines.
+
 ### Kubai integration follow-up
 
-Use the tagged v0.2.1 runtime for the native integration proposal. Recheck current Kubai playback against independent Web output and separate motion differences from paint differences. Share the comparison and update process with the maintainers.
+Use the tagged v0.2.2 runtime for the native integration proposal. Recheck current Kubai playback against independent Web output and separate motion differences from paint differences. Share the comparison and update process with the maintainers.
 
 Propose replacing Layered playback inside the existing MyGo and NSGo packages. Preserve public constructors, styling, event behavior and asset pruning. Leave Line and Duotone untouched. Test existing callers without source changes and document how to revert the integration. Post the [comparison comment](docs/kubai-pr-comparison.md) with fresh results and reproducible evidence.
 
