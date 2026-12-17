@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
 import path from "node:path";
@@ -84,6 +85,22 @@ async function program(files) {
           b.onLoad({ filter: /[\\/](icons|badges)[\\/]/ }, ({ path }) => {
             let s = fs.readFileSync(path, "utf8"),
               ed = [];
+            // The pinned ribbon helper maps every point twice per vertex,
+            // then takes only vertex i. Specialize those two calls to O(1)
+            // each. Leave exported offset and unknown revisions untouched.
+            if (path.endsWith("_b2-kitchen.js") &&
+                createHash("sha256").update(s).digest("hex") ===
+                  "08a7d0479095783cdaccbae46ff8553f9b3f6c54c5a9d603f0b758ebf504ee72") {
+              const start = s.indexOf("export function offset(");
+              const end = s.indexOf("\n}", start) + 2;
+              const point = s.slice(start, end)
+                .replace("export function offset(pts, h)", "function offsetAt(pts, h, i)")
+                .replace("return pts.map((p, i) => {", "const p = pts[i];")
+                .replace("  });", "");
+              s = s.slice(0, end) + "\n" + point + s.slice(end)
+                .replace("offset(pts, h)[i]", "offsetAt(pts, h, i)")
+                .replace("offset(pts, -h)[i]", "offsetAt(pts, -h, i)");
+            }
             walk(
               parse(s, { ecmaVersion: "latest", sourceType: "module" }),
               (x) => {
