@@ -17,3 +17,11 @@ Line and Duotone are outside this adapter's current scope. Pre-1.0 APIs may chan
 Test at the actual display size and scale. Check gradients, filters, masks, badges and rapid hover reversals in the target toolkit. A parser accepting SVG only establishes that it can load the document.
 
 For MyGo, use `ui.Image` for full-color Layered artwork. The monochrome `ui.Icon` path can collapse the lens and body of Camera into one silhouette. For NSGo, verify the rendered result separately from parsing. Keep toolkit dependencies in consumers or standalone examples.
+
+## Input contract on main
+
+- Use exact, case-sensitive catalog names. Unknown names return a nil player and an error from New or Theme.New. Check errors before using a player.
+- ParseTheme accepts a six-digit hexadecimal accent prefixed with #. The optional badge accepts the same format, an empty string or lowercase semantic. Use ParseTheme for external values. Accent and BadgeColor panic on invalid literals.
+- Supply a non-nil Program and a finite, nonnegative duration to NewPlayer. A nil interface or invalid duration panics. A typed nil implementation is invalid too and may fail in its Reset method. Zero duration settles on the next Frame.
+- Frame, Hover and Active share one clock starting at zero. Earlier, negative and nonfinite times reuse the previous timestamp. Events still update their flags. Reset clears time and state. Keep rendering while Running is true.
+- The generator imports and executes trusted upstream modules. Catalog bytes and programs are internal build products. Never accept arbitrary catalogs or JavaScript from application input.

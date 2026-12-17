@@ -31,6 +31,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: python3 scripts/check-link.py
+      - run: python3 scripts/check-performance.py --check
       - run: go vet ./...
       - run: go test -race ./...
       - run: |

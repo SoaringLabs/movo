@@ -46,7 +46,7 @@ func TestTheme(t *testing.T) {
 func TestThemeReference(t *testing.T) {
 	path := os.Getenv("MOVO_THEME_REFERENCE")
 	if path == "" {
-		t.Skip("generate with scripts/theme-reference.mjs")
+		path = "testdata/themes.sha256"
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -59,24 +59,27 @@ func TestThemeReference(t *testing.T) {
 	for scan.Scan() {
 		name, digest, ok := strings.Cut(scan.Text(), " ")
 		i := seen[name]
-		if !ok || i >= len(themes) {
+		if !ok || constructors[name] == nil || i >= len(themes) {
 			t.Fatal("invalid reference", name)
 		}
 		p, err := themes[i].New(name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if fmt.Sprintf("%x", sha256.Sum256([]byte(p.Frame(0)))) != digest {
-			t.Fatalf("%s palette %d mismatch", name, i)
+		if got := fmt.Sprintf("%x", sha256.Sum256([]byte(p.Frame(0)))); got != digest {
+			t.Fatalf("%s palette %d (%+v): got %s, want %s", name, i, themes[i], got, digest)
 		}
 		seen[name]++
 	}
 	if scan.Err() != nil {
 		t.Fatal(scan.Err())
 	}
+	if len(constructors) != 3166 {
+		t.Fatalf("unexpected catalog size %d", len(constructors))
+	}
 	for name := range constructors {
 		if seen[name] != len(themes) {
-			t.Fatal("incomplete", name)
+			t.Fatalf("%s: found %d of %d palettes", name, seen[name], len(themes))
 		}
 	}
 }
@@ -95,5 +98,34 @@ func TestThemeGoldens(t *testing.T) {
 		if got := fmt.Sprintf("%x", sha256.Sum256([]byte(tc.p.Frame(0)))); got != tc.want {
 			t.Fatalf("got %s, want %s", got, tc.want)
 		}
+	}
+}
+
+func TestInvalidLookupAndColors(t *testing.T) {
+	for _, name := range []string{"", "Camera", "camera ", "camera\x00", "../camera", "\xff"} {
+		for _, lookup := range []func(string) (*Player, error){New, Accent("#abcdef").New} {
+			if p, err := lookup(name); p != nil || err == nil {
+				t.Fatalf("accepted %q", name)
+			}
+		}
+	}
+	for _, bad := range []string{"#abc", "#11223344", "#12345g", " #123456", "#00000\x00", "Semantic"} {
+		if _, err := ParseTheme("#000000", bad); err == nil {
+			t.Fatal(bad)
+		}
+		for _, makeTheme := range []func(){func() { Accent(bad) }, func() { Theme{}.BadgeColor(bad) }} {
+			func() {
+				defer func() {
+					if recover() == nil {
+						t.Fatalf("accepted %q", bad)
+					}
+				}()
+				makeTheme()
+			}()
+		}
+	}
+	theme, err := ParseTheme("#000000", "#FFFFFF")
+	if err != nil || theme.BadgeColor("") != Accent("#000000") {
+		t.Fatal("badge reset", err)
 	}
 }

@@ -73,3 +73,42 @@ func TestConcurrentPlayer(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestInvalidConstruction(t *testing.T) {
+	for _, d := range []float64{-1, math.NaN(), math.Inf(1), math.Inf(-1), 0} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Fatalf("accepted invalid construction, duration %v", d)
+				}
+			}()
+			if d == 0 {
+				NewPlayer(nil, d)
+			} else {
+				NewPlayer(new(probe), d)
+			}
+		}()
+	}
+}
+
+func TestEventClock(t *testing.T) {
+	q := new(probe)
+	p := NewPlayer(q, 100)
+	p.Frame(80)
+	p.Hover(math.NaN(), true)
+	p.Frame(100)
+	if q.progress != .2 {
+		t.Fatal(q.progress)
+	}
+	p.Active(math.Inf(1), true)
+	for _, ms := range []float64{-1, math.Inf(-1), 99} {
+		p.Frame(ms)
+		if q.progress != 0 {
+			t.Fatal(ms, q.progress)
+		}
+	}
+	p.Frame(150)
+	if q.progress != .5 {
+		t.Fatal(q.progress)
+	}
+}
