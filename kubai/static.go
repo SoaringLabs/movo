@@ -1,19 +1,17 @@
 package kubai
 
 import (
-	"bytes"
-	"compress/gzip"
-	"encoding/base64"
-	"encoding/json"
-	"github.com/SoaringLabs/movo"
 	"sync"
+
+	"github.com/SoaringLabs/movo"
+	"github.com/SoaringLabs/movo/kubai/internal/engine"
 )
 
 // The generated constructor holds the only references to its template and
 // programs. Never register these in an init function or a production map.
 func (theme Theme) staticPlayer(name, base, badge, template string) *Player {
 	g := staticGroup(name, base, badge, template)
-	return movo.NewPlayer(newIcon(g.Meta[name], theme.paint(name, g), g), 460)
+	return movo.NewPlayer(engine.NewIcon(g.Meta[name], theme.paint(name, g), g), 460)
 }
 
 var staticCache struct {
@@ -38,21 +36,13 @@ func staticGroup(name, base, badge, template string) *group {
 		}
 	}
 	var data struct {
-		Meta *meta
+		Meta *engine.Meta
 		SVG  string
 	}
-	unpack(template, &data)
-	g := &group{Meta: map[string]*meta{name: data.Meta}, Data: map[string]string{name: data.SVG}, global: M{}}
-	for _, code := range []string{base, badge} {
-		if code == "" {
-			continue
-		}
-		var root N
-		unpack(code, &root)
-		// Base and badge use separate lexical scopes but share the animation phase.
-		evaluate(&root, g.global)
-		g.defs = append(g.defs, *g.global["defs"].(*A)...)
-	}
+	engine.Unpack(template, &data)
+	g := engine.Programs(base, badge)
+	g.Meta = map[string]*engine.Meta{name: data.Meta}
+	g.Data = map[string]string{name: data.SVG}
 	if len(entries) < 32 {
 		entries = append(entries, staticEntry{})
 	}
@@ -60,12 +50,4 @@ func staticGroup(name, base, badge, template string) *group {
 	entries[0] = staticEntry{name, g}
 	staticCache.entries = entries
 	return g
-}
-func unpack(encoded string, out any) {
-	b, err := base64.StdEncoding.DecodeString(encoded)
-	check(err)
-	r, err := gzip.NewReader(bytes.NewReader(b))
-	check(err)
-	check(json.NewDecoder(r).Decode(out))
-	check(r.Close())
 }

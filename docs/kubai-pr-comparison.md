@@ -2,6 +2,19 @@
 
 Working draft for a separate comment on the upstream PR. Lead with the new comparison once measured, then include the historical context below.
 
+## Local v0.2.1 pilot notes for the next comparison
+
+The [standalone motion replay](native-motion.md) matched the selected Web attribute hashes for all 820,734 frames on Kubai v0.28.0. A separate local test used temporary copies of the eight-icon pilot at f0c0ab9, with the Go module replaced by the Movo development checkout. MyGo and NSGo each matched 874 projected frames at 30 Hz and 1,346 at 47 Hz using Kubai easing. A separate MyGo test checked a custom 200 ms duration and easing callback. The replay did not exercise the toolkit's default float32 curve or native window composition.
+
+Search, Apple M2 Max, macOS arm64. Median of three warm `BenchmarkPilot` runs per configuration, advancing 16 ms per sample and reversing every 20 samples. Both paths include layer template substitution and exclude rasterization. The baseline is the v0.2.0 pilot extracting attributes from SVG. The candidate reads them directly from Pose.
+
+| Host | SVG extraction | Pose attributes | Allocated bytes per sample |
+| --- | ---: | ---: | ---: |
+| MyGo v0.8.3 | 14.630 µs | 10.793 µs | 16,550 → 12,949 |
+| NSGo v0.6.0 | 14.783 µs | 11.034 µs | 16,166 → 12,565 |
+
+These figures compare two local Movo adapters. Rerun against the original upstream implementation and the exact proposed PR head with a published harness before using numbers in a public comment. Include full painting and gallery workloads.
+
 ## Candidate investigation — keep separate from the historical table
 
 On 2026-12-17 we compared the Kubai v0.28.0 MyGo package (e44579b) with the Movo dynamic API (runtime e152703). Kubai master 1ccdd28 changed only the website since that pin. Both used MyGo v0.11.1 to rasterize whole SVGs at 72×72 with black currentColor. The test replayed archived Web SVGs with replacement captures for changed icons, sampled before input. It used the upstream Go motion clock, step rounding and frame-key quantization in a diagnostic driver. Native layer shadows and window composition were excluded.

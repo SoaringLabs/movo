@@ -21,6 +21,14 @@ A Go developer should be able to install a tagged module, choose a palette and i
 | [Consumer and contributor guides](https://github.com/SoaringLabs/movo/issues/7) | A clean module can follow the documented setup without a local replace directive. Contributors can reproduce the relevant checks. |
 | [Licensing and attribution](https://github.com/SoaringLabs/movo/issues/8) | Record the maintainer's code license decision and audit notices for icons, generated assets and examples before public distribution. |
 
+**Release check** · Review all eight issues and record any scope changes here. Require passing native replay on Linux, macOS and Windows for both APIs, verified asset pruning and a clean consumer build. Preserve the [validation evidence](docs/validation.md) for the exact release commit.
+
+## v0.2.1 · Native motion integration (in development)
+
+- Generate a standalone Go package from the host's trusted Kubai tree. Keep the existing SVG assets reproducible and verify pruning against a single-icon consumer.
+- Share the interpreter with the [host-driven pose API](docs/native-motion.md). Support named attributes, custom timing, easing, interruption and immediate settling.
+- Replay the generated programs against both Web timelines. Verify the original SVG APIs, palette digests and resource budgets before release.
+
 ### Kubai integration follow-up
 
 The integration proposal follows the public v0.2.0 release so maintainers can install the tagged dependency. Recheck current Kubai playback against independent Web output and separate motion differences from paint differences. Share the comparison and update process with the maintainers.
@@ -28,8 +36,6 @@ The integration proposal follows the public v0.2.0 release so maintainers can in
 Propose replacing Layered playback inside the existing MyGo and NSGo packages. Preserve public constructors, styling, event behavior and asset pruning. Leave Line and Duotone untouched. Test existing callers without source changes and document how to revert the integration. Post the [comparison comment](docs/kubai-pr-comparison.md) with fresh results and reproducible evidence.
 
 Track submission and maintainer feedback separately from the Movo release. Upstream approval and merge are independent decisions.
-
-**Release check** · Review all eight issues and record any scope changes here. Require passing native replay on Linux, macOS and Windows for both APIs, verified asset pruning and a clean consumer build. Preserve the [validation evidence](docs/validation.md) for the exact release commit.
 
 ## v0.3.0 · Developer experience
 
