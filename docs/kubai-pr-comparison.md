@@ -2,6 +2,17 @@
 
 Working draft for a separate comment on the upstream PR. Lead with the new comparison once measured, then include the historical context below.
 
+## Candidate investigation — keep separate from the historical table
+
+On 2026-12-17 we compared the Kubai v0.28.0 MyGo package (e44579b) with the Movo dynamic API (runtime e152703). Kubai master 1ccdd28 changed only the website since that pin. Both used MyGo v0.11.1 to rasterize whole SVGs at 72×72 with black currentColor. The test replayed archived Web SVGs with replacement captures for changed icons, sampled before input. It used the upstream Go motion clock, step rounding and frame-key quantization in a diagnostic driver. Native layer shadows and window composition were excluded.
+
+| Timeline | Web frames | Movo exact pixel matches | Kubai whole-SVG exact matches |
+| --- | ---: | ---: | ---: |
+| 30 Hz | 323,222 | 323,222 | 342 |
+| 47 Hz | 497,512 | 497,512 | 538 |
+
+**Do not present these whole-SVG counts as motion accuracy.** The current Go package emits different paint and mask markup even at rest (for example, circle-chat uses an extra outline mask and a different highlight representation). A single channel change anywhere fails this check. Separate paint from geometry, verify named motion attributes and quantify visible error before quoting the baseline in a public comment. The independent Web recapture reproduced both packed motion timelines exactly. See [capture instructions](validation.md).
+
 ## Before posting
 
 - The archived counts here cover the interpreter prototype. The historical MyGo and refined keyframe figures come from earlier experiment summaries. Attach their original logs or label them as historical summaries. Convert relative report links to public commit permalinks.
