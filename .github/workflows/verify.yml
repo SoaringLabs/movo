@@ -4,6 +4,24 @@ permissions:
   contents: read
 jobs:
   replay:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Replay both APIs on the host
+        env:
+          MOVO_FULL: '1'
+          CGO_ENABLED: '0'
+        run: go test -count=1 -timeout=15m ./...
+  quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -15,7 +33,6 @@ jobs:
       - run: python3 scripts/check-link.py
       - run: go vet ./...
       - run: go test -race ./...
-      - run: MOVO_FULL=1 CGO_ENABLED=0 go test -count=1 ./...
       - run: |
           for target in windows/amd64 linux/arm64 darwin/arm64 js/wasm; do
             GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build ./...

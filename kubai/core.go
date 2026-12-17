@@ -1,4 +1,4 @@
-package movo
+package kubai
 
 import (
 	"bytes"
@@ -36,8 +36,11 @@ var index map[string]location
 var programs []byte
 
 func initVM() {
-	end := 4 + int(binary.LittleEndian.Uint32(bundle))
-	check(json.Unmarshal(bundle[4:end], &index))
+	if len(bundle) < 8 || string(bundle[:4]) != "MOV1" {
+		panic("kubai: unsupported catalog version")
+	}
+	end := 8 + int(binary.LittleEndian.Uint32(bundle[4:]))
+	check(json.Unmarshal(bundle[8:end], &index))
 	programs = bundle[end:]
 }
 
@@ -130,16 +133,16 @@ func (e *element) set(k, v string) {
 }
 
 type icon struct {
-	g               *group
-	m               *meta
-	els             []*element
-	named           M
-	chunks          []string
-	svg             string
-	cur, from, to   any
-	start           float64
-	on, anim, dirty bool
-	state           int
+	g             *group
+	m             *meta
+	els           []*element
+	named         M
+	chunks        []string
+	svg, initial  string
+	cur, from, to any
+
+	on, dirty bool
+	state     int
 }
 
 var tag = regexp.MustCompile("<[a-zA-Z][^>]*>")
@@ -150,7 +153,7 @@ func create(n string) *icon {
 	return newIcon(assets.Meta[n], assets.Data[n], assets)
 }
 func newIcon(m *meta, s string, assets *group) *icon {
-	p := &icon{g: assets, m: m, named: M{}, svg: s, cur: interp(nil, m.Targets[0], 0)}
+	p := &icon{g: assets, m: m, named: M{}, svg: s, initial: s, cur: interp(nil, m.Targets[0], 0)}
 	j := 0
 	for _, x := range tag.FindAllStringIndex(s, -1) {
 		raw := s[x[0]:x[1]]
@@ -195,39 +198,33 @@ func interp(a, b any, t float64) any {
 	}
 	return b
 }
-func (p *icon) step(t float64, k int) {
-	if k != 0 {
-		switch k {
-		case 1:
-			if p.on {
-				return
-			}
-			p.on = true
-		case 2:
-			if !p.on {
-				return
-			}
-			p.on = false
-		case 3:
-			p.state = 2
-		case 4:
-			p.state = 4
+func (p *icon) Reset() string {
+	if p.from != nil {
+		fresh := newIcon(p.m, p.initial, p.g)
+		*p = *fresh
+		for _, el := range p.els {
+			el.p = p
 		}
-		i := p.state
-		if p.on {
-			i++
-		}
-		p.from = p.cur
-		p.to = p.m.Targets[i]
-		p.anim = true
-		p.start = t
-		return
 	}
-	if !p.anim {
-		return
+	return p.svg
+}
+func (p *icon) Begin(hover, active bool) {
+	p.on = hover
+	if active {
+		p.state = 2
+	} else if p.state == 2 {
+		p.state = 4
 	}
-	u := min(1., (t-p.start)/460)
-	p.anim = u < 1
+	i := p.state
+	if hover {
+		i++
+	}
+	p.from = p.cur
+	p.to = p.m.Targets[i]
+}
+func (p *icon) Draw(u float64) string {
+	p.g.mu.Lock()
+	defer p.g.mu.Unlock()
 	e := num(run(p.g.global["ease"], u))
 	p.cur = interp(p.from, p.to, e)
 	p.g.global["kubai-icons.phase"] = M{"out": !p.on, "e": e}
@@ -259,8 +256,8 @@ func (p *icon) step(t float64, k int) {
 		p.svg = strings.Join(p.chunks, "")
 		p.dirty = false
 	}
+	return p.svg
 }
-func (p *icon) free() {}
 
 func check(err error) {
 	if err != nil {

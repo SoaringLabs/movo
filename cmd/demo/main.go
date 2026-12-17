@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/SoaringLabs/movo"
+	"github.com/SoaringLabs/movo/kubai"
 )
 
 func main() {
@@ -12,7 +12,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: demo ICON")
 		os.Exit(2)
 	}
-	p, err := movo.New(os.Args[1])
+	p, err := kubai.New(os.Args[1])
 	if err != nil {
 		panic(err)
 	}

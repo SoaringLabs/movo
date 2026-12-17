@@ -1,5 +1,7 @@
 # Phase one measurements
 
+Historical prototype results before v0.1.0. Commands, paths, counts and performance figures reflect that snapshot.
+
 The generator groups up to 32 related base icons and their variants into each independently compressed program. First use decodes the index and one program. The cache retains four recent groups. Live players keep their group even after eviction. Each group serializes playback to protect its shared evaluation state. Catalog misses currently serialize during decoding.
 
 ## Profile

@@ -5,19 +5,19 @@ import re
 import subprocess
 import tempfile
 
-source = Path("icons_gen.go").read_text()
+source = Path("kubai/icons_gen.go").read_text()
 programs = dict(re.findall(r'const (program\d+) = "(.*?)"', source))
 icons = {name: (base, badge, data) for name, base, badge, data in re.findall(
     r'staticPlayer\("([^"]+)", (program\d+), (program\d+|""), "([^"]+)"\)', source)}
-assert len(icons) == 3160, len(icons)
+assert len(icons) == 3166, len(icons)
 all_blobs = set(programs.values()) | {data for _, _, data in icons.values()}
-catalog = Path("catalog.bin").read_bytes()
-common = Path("names").read_text().strip().split(",")
+catalog = Path("kubai/catalog.bin").read_bytes()
+common = Path("kubai/names").read_text().strip().split(",")
 
 
 def build(directory, label, selection):
     expected = set()
-    lines = ['package main', 'import ("fmt";"github.com/SoaringLabs/movo")', 'func main(){']
+    lines = ['package main', 'import ("fmt";movo "github.com/SoaringLabs/movo/kubai")', 'func main(){']
     if selection is None:
         lines.append('p, err := movo.New("camera"); if err != nil {panic(err)}; fmt.Println(p.Frame(0))')
     else:

@@ -1,10 +1,11 @@
-package movo
+package kubai
 
 import (
 	"bytes"
 	"compress/gzip"
 	"encoding/base64"
 	"encoding/json"
+	"github.com/SoaringLabs/movo"
 	"sync"
 )
 
@@ -12,7 +13,7 @@ import (
 // programs. Never register these in an init function or a production map.
 func staticPlayer(name, base, badge, template string) *Player {
 	g := staticGroup(name, base, badge, template)
-	return &Player{newIcon(g.Meta[name], g.Data[name], g)}
+	return movo.NewPlayer(newIcon(g.Meta[name], g.Data[name], g), 460)
 }
 
 var staticCache struct {

@@ -1,4 +1,4 @@
-package movo
+package kubai
 
 import (
 	"compress/gzip"
@@ -16,15 +16,16 @@ func TestCatalog(t *testing.T) {
 	}
 	for _, name := range namesByGroup() {
 		t.Run(name, func(t *testing.T) {
-			p := create(name)
-			p.step(0, 1)
-			p.step(107, 0)
-			p.step(110, 2)
-			p.step(171, 0)
-			p.step(172, 1)
-			p.step(489, 0)
-			p.step(701, 0)
-			if p.svg == "" {
+			p, err := New(name)
+			check(err)
+			p.Hover(0, true)
+			p.Frame(107)
+			p.Hover(110, false)
+			p.Frame(171)
+			p.Hover(172, true)
+			p.Frame(489)
+			p.Frame(701)
+			if p.Frame(701) == "" {
 				t.Fatal("empty svg")
 			}
 		})
@@ -44,7 +45,7 @@ func TestReplay(t *testing.T) {
 		check(e)
 		defer r.Close()
 		d := json.NewDecoder(r)
-		var p *icon
+		var p *Player
 		count := 0
 		for {
 			var a struct {
@@ -59,10 +60,11 @@ func TestReplay(t *testing.T) {
 				check(err)
 			}
 			if a.K == 0 {
-				p = create(a.N)
+				p, e = New(a.N)
+				check(e)
 			}
-			p.step(a.T, 0)
-			if got := hash(p.svg); got != a.H {
+			svg := p.Frame(a.T)
+			if got := hash(svg); got != a.H {
 				t.Fatalf("%s %s %d got %s want %s", a.N, a.S, a.K, got, a.H)
 			}
 			k := 0
@@ -75,7 +77,11 @@ func TestReplay(t *testing.T) {
 				if a.On {
 					k--
 				}
-				p.step(a.T, k)
+				if k <= 2 {
+					p.Hover(a.T, k == 1)
+				} else {
+					p.Active(a.T, k == 3)
+				}
 			}
 			count++
 		}
@@ -108,4 +114,42 @@ func namesByGroup() []string {
 	}
 	sort.Slice(names, func(i, j int) bool { return index[names[i]][0] < index[names[j]][0] })
 	return names
+}
+
+func TestResetAndReuse(t *testing.T) {
+	for _, makePlayer := range []func() *Player{CameraPlus, WifiOff, Shuffle, func() *Player { p, e := New("search"); check(e); return p }} {
+		p := makePlayer()
+		initial := p.Frame(0)
+		p.Hover(0, true)
+		pose := p.Frame(150)
+		for range 250 {
+			p.Active(160, true)
+			p.Frame(320)
+			p.Reset()
+			if p.Frame(0) != initial || p.Running() {
+				t.Fatal("reset left stale state")
+			}
+			p.Hover(0, true)
+			if p.Frame(150) != pose {
+				t.Fatal("pose changed after reset")
+			}
+		}
+		p.Frame(700)
+		if n := testing.AllocsPerRun(100, func() { p.Frame(701) }); n != 0 {
+			t.Fatalf("settled frame allocated %v", n)
+		}
+	}
+}
+
+func BenchmarkCamera(b *testing.B) {
+	p := Camera()
+	p.Hover(0, true)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if i%24 == 0 {
+			p.Hover(float64(i*16), i%48 == 0)
+		}
+		p.Frame(float64(i * 16))
+	}
 }

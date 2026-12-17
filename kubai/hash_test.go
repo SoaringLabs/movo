@@ -1,4 +1,4 @@
-package movo
+package kubai
 
 import (
 	"encoding/xml"

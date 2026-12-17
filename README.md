@@ -1,54 +1,52 @@
 # Movo
 
-A pure-Go runtime for animated vector icons. Movo currently plays Kubai Icons Layered animations and returns SVG frames. It has no runtime JavaScript engine, cgo requirement or third-party Go dependencies.
+Movo is a pure Go animation player for vector icons. The first adapter plays all 3,166 Layered icons in [Kubai Icons v0.28.0](https://github.com/kubai087/kubai-icons/tree/e44579b67353ef8d2983b6e9e39457b53d5f9977). Applications supply events and a clock, then render the returned SVG. No JavaScript engine, cgo, Node.js or external Go module is required at runtime.
 
-**Experimental.** The catalog currently targets default size and colors. The host application supplies input events, timing and rendering.
+## Quick start
+
+With access to this repository and Go 1.27.3 or newer, configure private module access for github.com/SoaringLabs and run `go get github.com/SoaringLabs/movo/kubai@v0.1.0`.
 
 ```go
-import "github.com/SoaringLabs/movo"
+import "github.com/SoaringLabs/movo/kubai"
 ```
 
 ```go
-p := movo.Camera()
+p := kubai.Camera()
+initial := p.Frame(0)
 p.Hover(0, true)
-svg := p.Frame(150) // SVG string, 150 milliseconds after hover began
+svg := p.Frame(150)
+p.Hover(150, false) // reverse from the last drawn pose
 ```
 
-Use a monotonic millisecond clock for Frame, Hover and Active. Deliver a frame before events sharing its timestamp. An interruption starts at the last displayed pose. Keep event ordering consistent within a player.
+Keep one player per control. Use monotonic milliseconds from a common origin. Draw before delivering events at the same timestamp. Call Active for toggle changes. While Running returns true, schedule another Frame on the host display clock. Each transition lasts 460 ms. Reset restores the initial SVG and clears the clock. Calls are serialized, but the host controls their order.
 
-## Automatic pruning
+Use named constructors for automatic link-time pruning. A reachable `kubai.New(name)` retains the full catalog even for a literal name. It returns a player and an error for dynamic lookup. For a small menu, use a map of named constructors. Mixing both approaches retains both sets of resources.
 
-Call named constructors such as `movo.Camera()`, `movo.Folder()`, `movo.CameraPlus()` and `movo.WifiOff()` for icons known at build time. The Go linker keeps the referenced templates and their drawing programs. Each call creates an independent player. Base and badge code is shared in the binary. No build flags or generation steps are needed by consumers.
+The root package provides `movo.NewPlayer(program, durationMS)` for custom stateful renderers implementing Reset, Begin and Draw. Each player owns its program. Zero duration settles on the next frame. Importing the root alone brings in no Kubai assets.
 
-For names supplied at runtime, `p, err := movo.New(name)` accepts any catalog entry. A reachable call to New, even with a literal string, retains the full dynamic catalog. Mixing both styles adds the referenced static assets on top of that catalog. For a short dynamic menu use an application-owned map of constructor functions.
+## Scope and validation
 
-## Run locally
+Version 0.1.0 targets default Layered SVGs. Rendering, colors, clipping, input integration and accessibility are host responsibilities. Test masks and strokes in your target renderer. The internal MOV1 catalog and restricted animation interpreter are for trusted generated programs only. The API may evolve before 1.0.
 
 ```sh
 CGO_ENABLED=0 go test ./...
 go run ./cmd/demo camera > camera.svg
 go test -race ./...
-MOVO_FULL=1 CGO_ENABLED=0 go test -run TestFull -v -count=1 .
+MOVO_FULL=1 CGO_ENABLED=0 go test -run TestFull -v -count=1 ./kubai
+python3 scripts/check-link.py
+go test -bench Camera -benchmem ./kubai
 ```
 
-The full check compares 819,180 frame hashes per API across 3,160 icons at 30 and 47 Hz. See [validation and measurements](docs/phase-one.md).
+The full suite checks each API against 820,734 Web frames at 30 and 47 Hz. It compares selected motion attributes rounded to two decimals on named SVG elements, including interrupted transitions. CI replays these captures on Linux, Windows and macOS. Pixel rendering is a separate local check. See [historical measurements](docs/phase-one.md) and [release notes](CHANGELOG.md).
 
-## Regenerate the embedded catalog
+## Updating the catalog
 
-The committed catalog uses [Kubai Icons](https://github.com/kubai087/kubai-icons) at 6a458629ecbef30958a041164f261dd5b009ceef. See [icon license](LICENSE-ICONS). For generation only, install Node.js and prepare a trusted upstream checkout with its dependencies.
+Use a trusted checkout of the pinned upstream revision with its dependencies installed. The generator executes upstream code. See [icon license](LICENSE-ICONS).
 
 ```sh
 npm ci
+cd kubai
 node generate.mjs /path/to/kubai-icons
 ```
 
-In a separate checkout, pass a file of comma- or whitespace-separated icon names to build a smaller catalog. The included names file selects 30 examples.
-
-```sh
-node generate.mjs /path/to/kubai-icons names
-go run ./cmd/demo camera > camera.svg
-```
-
-This replaces catalog.bin, icons_gen.go and icons_gen_test.go. Restore the full catalog before running the reference suite. Run `python3 scripts/check-link.py` to verify resource retention in compiled executables.
-
-The generator executes upstream code and compiles a restricted set of operations. Use trusted sources only. New syntax or helper semantics can require runtime updates. Validate against independent Web captures before updating the snapshot.
+An optional second argument, such as `names`, selects a subset and replaces all three generated files. Restore the full catalog before validation. New operations can require interpreter changes. Refresh testdata with `python3 pack-reference.py /path/to/web-captures` from kubai using independent Web captures in experiments/web0.gz through web5.gz and B/h0.gz through h5.gz. Raw captures are external. Never derive expected frames from the Go player.

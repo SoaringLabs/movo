@@ -1,4 +1,4 @@
-package movo
+package kubai
 
 import (
 	"compress/gzip"
@@ -15,7 +15,7 @@ func TestFull(t *testing.T) {
 		t.Skip("set MOVO_FULL=1 to replay both timelines")
 	}
 	once.Do(initVM)
-	for hz, want := range map[string]int{"30": 322610, "47": 496570} {
+	for hz, want := range map[string]int{"30": 323222, "47": 497512} {
 		for _, mode := range []string{"static", "dynamic"} {
 			t.Run(mode+"/"+hz, func(t *testing.T) {
 				t.Parallel()
@@ -103,6 +103,7 @@ func TestConcurrent(t *testing.T) {
 func TestEvictionKeepsLivePlayer(t *testing.T) {
 	p, err := New("camera")
 	check(err)
+	original := cache.recent[0].g
 	p.Hover(0, true)
 	locations := map[location]bool{index["camera"]: true}
 	for name, loc := range index {
@@ -124,7 +125,7 @@ func TestEvictionKeepsLivePlayer(t *testing.T) {
 	}
 	q, err := New("camera")
 	check(err)
-	if p.p.g == q.p.g {
+	if cache.recent[0].g == original {
 		t.Fatal("old group still cached")
 	}
 	q.Hover(0, true)
