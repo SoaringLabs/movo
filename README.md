@@ -30,6 +30,8 @@ Use named constructors for automatic link-time pruning. A reachable `kubai.New(n
 
 The root package provides `movo.NewPlayer(program, durationMS)` for custom stateful renderers implementing Reset, Begin and Draw. Each player owns its program. Zero duration settles on the next frame. Importing the root alone brings in no Kubai assets.
 
+For toolkits with their own paint templates and clock, the [experimental native motion API](docs/native-motion.md) exposes named attributes and accepts host easing. This requires the development version.
+
 ## Layered colors
 
 The default constructors keep the original blue. Themed constructors keep link-time pruning too.

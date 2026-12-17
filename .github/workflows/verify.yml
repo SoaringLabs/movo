@@ -38,3 +38,16 @@ jobs:
           for target in windows/amd64 linux/arm64 darwin/arm64 js/wasm; do
             GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build ./...
           done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+      - uses: actions/checkout@v4
+        with:
+          repository: kubai087/kubai-icons
+          ref: e44579b67353ef8d2983b6e9e39457b53d5f9977
+          path: .kubai-source
+          persist-credentials: false
+      - name: Generate native programs and replay Web motion
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          python3 scripts/check-motion.py .kubai-source

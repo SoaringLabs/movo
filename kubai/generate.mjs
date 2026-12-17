@@ -12,19 +12,26 @@ import { gzipSync } from "node:zlib";
 const { parse: xml, renderInner } = await upstream(
   "packages/core/src/render.js",
 );
-const { portableShadow } = await upstream("packages/core/src/color.js");
-const shadow = portableShadow("#FF0000", 0.21).replace(
-  'values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0.21 0"',
-  'values="0 0 0 0 {sr} 0 0 0 0 {sg} 0 0 0 0 {sb} 0 0 0 0.21 0"',
-);
-if (!shadow.includes("{sr}")) throw Error("Unsupported shadow format");
-const { fillTemplate } = await upstream("packages/core/src/template.js");
-
 const catalog = await loadIcons({ strict: true });
-const requested = process.argv[3]
+const native = process.argv[3] === "--motion";
+const output = native && process.argv[4];
+if (native && (!output || !output.endsWith(".go") || process.argv.length > 6))
+  throw Error("Usage: generate.mjs <kubai-root> --motion <output.go> [names-file]");
+let shadow, fillTemplate;
+if (!native) {
+  const { portableShadow } = await upstream("packages/core/src/color.js");
+  shadow = portableShadow("#FF0000", 0.21).replace(
+    'values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0.21 0"',
+    'values="0 0 0 0 {sr} 0 0 0 0 {sg} 0 0 0 0 {sb} 0 0 0 0.21 0"',
+  );
+  if (!shadow.includes("{sr}")) throw Error("Unsupported shadow format");
+  ({ fillTemplate } = await upstream("packages/core/src/template.js"));
+}
+const selection = process.argv[native ? 5 : 3];
+const requested = selection
   ? new Set(
       fs
-        .readFileSync(process.argv[3], "utf8")
+        .readFileSync(selection, "utf8")
         .trim()
         .split(/[\s,]+/),
     )
@@ -36,33 +43,38 @@ if (!chosen.length || (requested && requested.size !== chosen.length))
   throw Error("Empty or unknown icon selection");
 const needed = new Set(chosen.map((ic) => ic.base || ic.name));
 const groups = catalog.bases.filter((b) => needed.has(b.name));
-const index = {},
-  parts = [];
-let offset = 0;
-// Keep related variants together. Each group has independent code and metadata.
-for (let i = 0; i < groups.length; i += 32) {
-  const bases = groups.slice(i, i + 32);
-  const icons = chosen.filter((ic) =>
-    bases.some((b) => b.name === (ic.base || ic.name)),
-  );
-  const badges = new Map(
-    [...catalog.badges].filter(([name]) =>
-      icons.some((ic) => ic.badge === name),
-    ),
-  );
-  const bytes = await compile(bases, icons, badges);
-  parts.push(bytes);
-  for (const ic of icons) index[ic.name] = [offset, bytes.length];
-  offset += bytes.length;
+if (native) await constructors();
+else await generateCatalog();
+
+async function generateCatalog() {
+  const index = {},
+    parts = [];
+  let offset = 0;
+  // Keep related variants together. Each group has independent code and metadata.
+  for (let i = 0; i < groups.length; i += 32) {
+    const bases = groups.slice(i, i + 32);
+    const icons = chosen.filter((ic) =>
+      bases.some((b) => b.name === (ic.base || ic.name)),
+    );
+    const badges = new Map(
+      [...catalog.badges].filter(([name]) =>
+        icons.some((ic) => ic.badge === name),
+      ),
+    );
+    const bytes = await compile(bases, icons, badges);
+    parts.push(bytes);
+    for (const ic of icons) index[ic.name] = [offset, bytes.length];
+    offset += bytes.length;
+  }
+  if (Object.keys(index).length !== chosen.length)
+    throw Error("incomplete catalog");
+  const header = Buffer.from(JSON.stringify(index));
+  const length = Buffer.alloc(4);
+  length.writeUInt32LE(header.length);
+  await constructors();
+  fs.writeFileSync("catalog.bin", Buffer.concat([Buffer.from("MOV2"), length, header, ...parts]));
+  console.log(chosen.length, "icons in", parts.length, "groups");
 }
-if (Object.keys(index).length !== chosen.length)
-  throw Error("incomplete catalog");
-const header = Buffer.from(JSON.stringify(index));
-const length = Buffer.alloc(4);
-length.writeUInt32LE(header.length);
-await constructors();
-fs.writeFileSync("catalog.bin", Buffer.concat([Buffer.from("MOV2"), length, header, ...parts]));
-console.log(chosen.length, "icons in", parts.length, "groups");
 async function compile(bases, icons, badges) {
   let files = [...bases, ...badges.values(), { file: "badges/_slash.js" }];
   const ast = await program(files);
@@ -241,26 +253,28 @@ async function program(files) {
   return tr(a);
 }
 function templates(icons, bases, files) {
-  const data = {}, meta = {};
+  const data = {}, meta = {}, attrs = {};
   for (const ic of icons) {
     const markup = renderInner(ic, { k: "__K__", paint: "template", names: true });
     // Bind element indices against the expanded SVG, including shadow nodes.
-    const svg = fillTemplate({ name: ic.name, markup }, { size: 36 });
-    data[ic.name] = svg.slice(0, svg.indexOf(">") + 1)
-      + markup.replaceAll("{s}", shadow) + "</svg>";
-    let list = [];
+    const svg = native ? markup : fillTemplate({ name: ic.name, markup }, { size: 36 });
+    if (!native) {
+      data[ic.name] = svg.slice(0, svg.indexOf(">") + 1)
+        + markup.replaceAll("{s}", shadow) + "</svg>";
+    }
     function els(el) {
       return el.children
         .filter((x) => typeof x != "string")
         .flatMap((x) => [x, ...els(x)]);
     }
-    list = els(xml(svg));
+    const list = els(xml(svg));
     let names = {},
       sync = [];
     for (let [i, x] of list.entries()) {
       let get = (k) => x.getAttribute(k),
         name = get("data-n");
       if (name) names[name] = i;
+      if (native) continue;
       let id = get("mask")?.slice(5, -1),
         mask =
           id &&
@@ -274,6 +288,12 @@ function templates(icons, bases, files) {
         );
         if (j >= 0) sync.push([j, i, 1]);
       }
+    }
+    if (native) {
+      attrs[ic.name] = Object.fromEntries(Object.entries(names).map(([name, i]) => [
+        name, Object.fromEntries([...list[i].attrs].filter(([key]) =>
+          /^(d|transform|r|cx|cy|opacity|stroke-dashoffset|stroke-dasharray|x|y|width|height|rx|ry|x1|x2|y1|y2|points|stroke-width)$/.test(key))),
+      ]));
     }
     meta[ic.name] = {
       tone: ic.tone,
@@ -302,7 +322,7 @@ function templates(icons, bases, files) {
       m.sync.some(([a, b]) => a < 0 || b < 0)
     )
       throw Error("Invalid binding " + name);
-  return { meta, data };
+  return native ? { meta, attrs } : { meta, data };
 }
 
 // Constants referenced only by individual constructors are removed by the Go
@@ -320,14 +340,16 @@ async function constructors() {
   const enc = (v) => gzipSync(JSON.stringify(v)).toString("base64");
   const header =
     "// Code generated by generate.mjs. DO NOT EDIT.\npackage kubai\n\n";
-  const code = [header],
+  const code = [native
+    ? '// Code generated by Movo from Kubai Icons. DO NOT EDIT.\npackage motiondata\n\nimport "github.com/SoaringLabs/movo/kubai/motion"\n\n'
+    : header],
     test = [header, "var constructors = map[string]func() *Player{\n"];
   const used = new Set(["New", "Player", "M", "N", "A"]);
   for (const f of files) {
     const ast = await program([f]);
     code.push("const " + symbols.get(f.file) + ' = "' + enc(ast) + '"\n');
   }
-  const { meta, data } = templates(chosen, groups, files);
+  const { meta, data, attrs } = templates(chosen, groups, files);
   for (const ic of chosen) {
     const id = ic.name
       .split("-")
@@ -341,11 +363,25 @@ async function constructors() {
       badge = m.badge < 0 ? '""' : symbols.get(files[m.badge].file);
     m.base = 0;
     if (m.badge >= 0) m.badge = 1;
+    if (native) {
+      const payload = enc({
+        meta: { base: m.base, badge: m.badge, off: m.off, targets: m.targets },
+        attrs: attrs[ic.name],
+      });
+      code.push(`\n// ${id} creates a pose for ${ic.name}.\nfunc ${id}() *motion.Pose { return motion.NewV1(${base}, ${badge}, "${payload}") }\n`);
+      continue;
+    }
     const payload = enc({ meta: m, svg: data[ic.name] });
     code.push(
       `\n// ${id} creates a player for ${ic.name}.\nfunc ${id}() *Player { return Theme{}.${id}() }\nfunc (theme Theme) ${id}() *Player { return theme.staticPlayer("${ic.name}", ${base}, ${badge}, "${payload}") }\n`,
     );
     test.push(`"${ic.name}":${id},\n`);
+  }
+  if (native) {
+    const formatted = execFileSync("gofmt", { input: code.join(""), maxBuffer: 128 << 20 });
+    fs.writeFileSync(output, formatted);
+    console.log(chosen.length, "motion programs in", output);
+    return;
   }
   test.push("}\n");
   fs.writeFileSync("icons_gen.go", code.join(""));

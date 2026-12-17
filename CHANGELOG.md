@@ -1,3 +1,9 @@
+# v0.2.1 (unreleased)
+
+- Generate standalone Layered motion programs from a trusted Kubai checkout with `--motion`.
+- Read named attributes and numeric geometry directly with the experimental [motion API](docs/native-motion.md). Drive transitions with Kubai easing or a host curve.
+- Check the generated programs against independent Web motion traces and verify single-icon pruning. Existing SVG constructors and timing remain unchanged.
+
 # v0.2.0
 
 Movo now supports custom colors for all 3,166 Kubai Layered icons. Existing constructors keep their default appearance.

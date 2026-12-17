@@ -10,6 +10,7 @@ import (
 	"strings"
 )
 
+var motionFields = strings.Fields("d transform r cx cy opacity stroke-dashoffset stroke-dasharray y stroke-width")
 var nums = regexp.MustCompile(`-?\d*\.?\d+(?:e-?\d+)?`)
 
 func hash(s string) string {
@@ -35,7 +36,7 @@ func hash(s string) string {
 			continue
 		}
 		var fields []string
-		for _, k := range strings.Fields("d transform r cx cy opacity stroke-dashoffset stroke-dasharray y stroke-width") {
+		for _, k := range motionFields {
 			for _, a := range el.Attr {
 				if a.Name.Local == k {
 					fields = append(fields, k+"="+nums.ReplaceAllStringFunc(a.Value, func(x string) string {
