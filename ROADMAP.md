@@ -2,7 +2,7 @@
 
 Movo aims to make high-fidelity vector animation practical in Go applications. Kubai Layered is the first supported icon family. Keep the runtime pure Go, preserve link-time pruning and verify behavior against independent source output.
 
-**Current release** · [v0.1.0](CHANGELOG.md) plays 3,166 Layered icons from Kubai Icons v0.28.0. Named constructors and dynamic lookup both run with cgo disabled. Custom colors and ribbon optimizations are under evaluation for the next release.
+**Current release** · [v0.1.0](CHANGELOG.md) plays 3,166 Layered icons from Kubai Icons v0.28.0. Named constructors and dynamic lookup both run with cgo disabled. Custom colors and ribbon optimizations have landed on main for v0.2.0.
 
 **Planning** · [Milestones](https://github.com/SoaringLabs/movo/milestones) group the work by release. Track progress and acceptance evidence in the linked issues. The [changelog](CHANGELOG.md) records shipped changes. Later milestones are proposals without release dates.
 
@@ -21,7 +21,14 @@ A Go developer should be able to install a tagged module, choose a palette and i
 | [Consumer and contributor guides](https://github.com/SoaringLabs/movo/issues/7) | A clean module can follow the documented setup without a local replace directive. Contributors can reproduce the relevant checks. |
 | [Licensing and attribution](https://github.com/SoaringLabs/movo/issues/8) | Record the maintainer's code license decision and audit notices for icons, generated assets and examples before public distribution. |
 
-**Suggested order** · Measure v0.1.0 first, then integrate the candidate changes and verify their colors and runtime cost. Upstream detection, input validation and license review can proceed independently. Exercise the examples against the candidate API before finalizing the guides.
+### Delivery order and Kubai integration
+
+1. With #1 complete, finish color CI (#2), reproducible upstream updates (#3) and performance budgets (#4). Compare v0.1.0 with the candidate on the same host. Start licensing review (#8) in parallel.
+2. Reproduce the Layered comparison against the current Kubai Go implementation and independent Web output. Share the results and proposed dependency and update process with Kubai maintainers for feedback.
+3. Complete input handling (#5), exercise both toolkits (#6) and finalize the guides (#7). Verify licensing and public access to the pinned Movo version before asking upstream to depend on it.
+4. **In the second half of v0.2.0, open a Kubai PR to replace Layered playback inside the existing MyGo and NSGo packages.** Preserve public constructors, styling, event behavior and asset pruning. Leave Line and Duotone untouched. Test existing callers without source changes and document how to revert the integration. Post the [comparison comment](docs/kubai-pr-comparison.md) on the PR with fresh results and reproducible evidence.
+
+Track submission and maintainer feedback separately from the Movo release. Upstream approval and merge are independent decisions.
 
 **Release check** · Review all eight issues and record any scope changes here. Require passing native replay on Linux, macOS and Windows for both APIs, verified asset pruning and a clean consumer build. Preserve the [validation evidence](docs/validation.md) for the exact release commit.
 
@@ -30,7 +37,6 @@ A Go developer should be able to install a tagged module, choose a palette and i
 - Design pause, resume, replay, speed and reduced-motion controls that preserve the last displayed pose across interruptions.
 - Explore icon metadata and search with an explicit binary-size cost. Keep static consumers free of the full registry.
 - Build an interactive gallery that demonstrates controls, palettes and integration pitfalls.
-- Prepare an upstream Kubai integration proposal once consumption and licensing are clear. Upstream acceptance is a separate decision.
 
 ## v0.4.0 · Runtime efficiency
 
