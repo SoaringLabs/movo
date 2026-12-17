@@ -21,4 +21,4 @@ Run the race detector separately on a supported host with cgo available. Keep th
 - **Performance** — provide a [repeatable comparison](docs/performance.md) with the same toolchain, workload and host.
 - **Public API** — show a minimal consumer, describe compatibility and update the README.
 
-Link the tracking issue, list the checks run and call out any unverified renderer or platform. Keep unrelated changes separate. Preserve [upstream notices](LICENSE-ICONS) and record the origin of new assets. The licensing decision for Movo's own code is tracked in the roadmap.
+Link the tracking issue, list the checks run and call out any unverified renderer or platform. Keep unrelated changes separate. Preserve [upstream notices](LICENSE-ICONS) and record the origin of new assets. Movo code uses [MIT](LICENSE). Review the [distribution inventory](docs/licensing.md) when adding dependencies.
