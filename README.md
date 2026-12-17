@@ -9,7 +9,7 @@ Movo is a pure Go animation player for vector icons. The first adapter plays all
 With Go 1.27.3 or newer, run this in your Go module.
 
 ```sh
-go get github.com/SoaringLabs/movo/kubai@v0.2.0
+go get github.com/SoaringLabs/movo/kubai@v0.2.1
 ```
 
 ```go
@@ -30,7 +30,7 @@ Use named constructors for automatic link-time pruning. A reachable `kubai.New(n
 
 The root package provides `movo.NewPlayer(program, durationMS)` for custom stateful renderers implementing Reset, Begin and Draw. Each player owns its program. Zero duration settles on the next frame. Importing the root alone brings in no Kubai assets.
 
-For toolkits with their own paint templates and clock, the [experimental native motion API](docs/native-motion.md) exposes named attributes and accepts host easing. This requires the development version.
+For toolkits with their own paint templates and clock, the [experimental native motion API](docs/native-motion.md) exposes named attributes and accepts host easing.
 
 ## Layered colors
 

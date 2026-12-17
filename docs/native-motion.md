@@ -1,6 +1,6 @@
 # Host-driven Kubai motion
 
-This experimental API is available on the v0.2.1 development branch. For applications that display complete SVGs, keep using the [standard player](../README.md#quick-start).
+This experimental API is available starting with Movo v0.2.1. For applications that display complete SVGs, keep using the [standard player](../README.md#quick-start).
 
 Use this path when a toolkit already owns its paint templates, masks and scheduling. The host generates motion programs from the same Kubai checkout as its artwork. The resulting Go package imports only `github.com/SoaringLabs/movo/kubai/motion`. It has no dependency on the bundled icon catalog. A source change using supported instructions can ship with the host after regeneration and validation. New instructions may require a generator and runtime update.
 

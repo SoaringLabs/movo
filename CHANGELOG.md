@@ -1,8 +1,14 @@
-# v0.2.1 (unreleased)
+# v0.2.1
+
+Native Motion Integration lets toolkits drive Layered animations while keeping their own rendering pipeline.
 
 - Generate standalone Layered motion programs from a trusted Kubai checkout with `--motion`.
 - Read named attributes and numeric geometry directly with the experimental [motion API](docs/native-motion.md). Drive transitions with Kubai easing or a host curve.
 - Check the generated programs against independent Web motion traces and verify single-icon pruning. Existing SVG constructors and timing remain unchanged.
+
+```sh
+go get github.com/SoaringLabs/movo/kubai@v0.2.1
+```
 
 # v0.2.0
 
