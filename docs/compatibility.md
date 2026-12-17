@@ -2,10 +2,10 @@
 
 ## Released baseline
 
-| Surface | v0.1.0 coverage |
+| Surface | v0.2.0 coverage |
 | --- | --- |
 | Go | 1.27.3 minimum, pure Go runtime |
-| Kubai | [v0.28.0 snapshot](https://github.com/kubai087/kubai-icons/tree/e44579b67353ef8d2983b6e9e39457b53d5f9977), 3,166 Layered icons, default colors |
+| Kubai | [v0.28.0 snapshot](https://github.com/kubai087/kubai-icons/tree/e44579b67353ef8d2983b6e9e39457b53d5f9977), 3,166 Layered icons, default colors and custom themes |
 | Native CI | Linux, Windows and macOS run static and dynamic replay |
 | Additional builds | Linux arm64, Windows amd64, macOS arm64 and js/wasm cross-compilation |
 | Host | Supplies monotonic milliseconds, input and SVG rendering |
@@ -18,7 +18,7 @@ Test at the actual display size and scale. Check gradients, filters, masks, badg
 
 For MyGo, use `ui.Image` for full-color Layered artwork. The monochrome `ui.Icon` path can collapse the lens and body of Camera into one silhouette. For NSGo, verify the rendered result separately from parsing. Keep toolkit dependencies in consumers or standalone examples.
 
-## Input contract on main
+## Input contract
 
 - Use exact, case-sensitive catalog names. Unknown names return a nil player and an error from New or Theme.New. Check errors before using a player.
 - ParseTheme accepts a six-digit hexadecimal accent prefixed with #. The optional badge accepts the same format, an empty string or lowercase semantic. Use ParseTheme for external values. Accent and BadgeColor panic on invalid literals.

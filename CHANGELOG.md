@@ -1,3 +1,18 @@
+# v0.2.0
+
+Movo now supports custom colors for all 3,166 Kubai Layered icons. Existing constructors keep their default appearance.
+
+- Choose an accent, soften fills or override badge colors with immutable themes. Validate user input with `kubai.ParseTheme`.
+- Reduce repeated geometry calculations for complex ribbons such as Shuffle and Mop.
+- Run standalone MyGo and NSGo examples with hover reversal and reduced motion.
+- Verify four palettes per icon against 12,664 upstream SVG digests. Reproduce Web motion captures and compare catalog updates with the new development tools.
+
+The runtime remains pure Go with no external Go dependencies. Go 1.27.3 or newer is required. Movo code and Kubai assets have separate MIT notices in LICENSE and LICENSE-ICONS.
+
+```sh
+go get github.com/SoaringLabs/movo/kubai@v0.2.0
+```
+
 # v0.1.0
 
 First preview of the pure Go player and Kubai Layered adapter.
