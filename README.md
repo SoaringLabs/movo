@@ -6,7 +6,11 @@ Movo is a pure Go animation player for vector icons. The first adapter plays all
 
 ## Quick start
 
-With access to this repository and Go 1.27.3 or newer, configure private module access for github.com/SoaringLabs and run `go get github.com/SoaringLabs/movo/kubai@v0.1.0`.
+With Go 1.27.3 or newer, run this in your Go module.
+
+```sh
+go get github.com/SoaringLabs/movo/kubai@v0.2.0
+```
 
 ```go
 import "github.com/SoaringLabs/movo/kubai"
@@ -26,9 +30,9 @@ Use named constructors for automatic link-time pruning. A reachable `kubai.New(n
 
 The root package provides `movo.NewPlayer(program, durationMS)` for custom stateful renderers implementing Reset, Begin and Draw. Each player owns its program. Zero duration settles on the next frame. Importing the root alone brings in no Kubai assets.
 
-## Layered colors (development branch)
+## Layered colors
 
-For this preview, use `go get github.com/SoaringLabs/movo/kubai@e152703fb0ce` with private module access. The default constructors keep the original blue. Themed constructors keep link-time pruning too.
+The default constructors keep the original blue. Themed constructors keep link-time pruning too.
 
 ```go
 violet := kubai.Accent("#8654EC")
@@ -49,7 +53,7 @@ MOVO_THEME_REFERENCE=/tmp/movo-themes.txt go test -count=1 -run TestTheme ./kuba
 
 ## Scope and validation
 
-Version 0.1.0 targets default Layered SVGs. Rendering, colors, clipping, input integration and accessibility are host responsibilities. Test masks and strokes in your target renderer. The internal MOV2 catalog and restricted animation interpreter are for trusted generated programs only. The API may evolve before 1.0.
+Version 0.2.0 supports default and themed Layered SVGs. The host chooses the palette and handles rendering, clipping, input and accessibility. Test masks and strokes in your target renderer. The internal MOV2 catalog and restricted animation interpreter are for trusted generated programs only. The API may evolve before 1.0.
 
 ```sh
 CGO_ENABLED=0 go test ./...
@@ -74,9 +78,9 @@ node generate.mjs /path/to/kubai-icons
 
 An optional second argument, such as `names`, selects a subset and replaces all three generated files. Restore the full catalog before validation. New operations can require interpreter changes. Refresh testdata with `python3 pack-reference.py /path/to/web-captures` from kubai using independent Web captures in experiments/web0.gz through web5.gz and B/h0.gz through h5.gz. Raw captures are external. Never derive expected frames from the Go player.
 
-## Host examples on main
+## Host examples
 
-Run `go run .` inside [MyGo](examples/mygo) or [NSGo](examples/nsgo) with repository access. The examples pin a pre-release Movo commit with color support. NSGo requires Go 1.27.5. Each is a separate module with its own toolkit dependencies. Move onto the violet camera and leave before it settles to reverse playback. With reduced motion enabled the examples show the rest pose.
+Run `go run .` inside [MyGo](examples/mygo) or [NSGo](examples/nsgo). NSGo requires Go 1.27.5. Each is a separate module with its own toolkit dependencies. Move onto the violet camera and leave before it settles to reverse playback. With reduced motion enabled the examples show the rest pose.
 
 Use one player per visible icon. Keep the same monotonic time origin across input and draws. Request a new frame only while Running returns true. Reuse unchanged SVGs where possible and stop scheduling on unmount. See [input behavior](docs/compatibility.md) and [host responsibilities](docs/architecture.md).
 
