@@ -153,3 +153,38 @@ func BenchmarkCamera(b *testing.B) {
 		p.Frame(float64(i * 16))
 	}
 }
+
+// Shuffle exercises both sides of a curved ribbon. Computing the entire
+// offset path for each vertex previously allocated about 1.9 MB per frame.
+func BenchmarkShuffle(b *testing.B) {
+	p := Shuffle()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		ms := float64(i * 16)
+		if i%20 == 0 {
+			p.Hover(ms, i%40 == 0)
+		}
+		p.Frame(ms)
+	}
+}
+
+func TestRibbonAllocationBudget(t *testing.T) {
+	// Allow compiler and architecture variation while catching a return to
+	// computing both full offset curves for every vertex.
+	for _, makePlayer := range []func() *Player{Shuffle, func() *Player {
+		p, err := New("shuffle")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}} {
+		p := makePlayer()
+		p.Hover(0, true)
+		ms := 0.
+		allocations := testing.AllocsPerRun(10, func() { ms += 16; p.Frame(ms) })
+		if allocations > 15000 {
+			t.Fatalf("shuffle allocated %.0f objects per frame, check ribbon generation", allocations)
+		}
+	}
+}
